@@ -13,8 +13,14 @@ semgrep scan \
   --json --output "$OUT/semgrep.json" \
   src/main/java
 
-# SCA
-trivy fs --format json --output "$OUT/trivy.json" .
+# SCA: MEDIUM 이상
+trivy fs --scanners vuln \
+  --severity MEDIUM,HIGH,CRITICAL \
+  --format json --output "$OUT/trivy.json" .
 
-# SBOM (CycloneDX) — 실제로 쓴 도구에 맞게 바꿔 주세요
-trivy fs --format cyclonedx --output "$OUT/sbom.cdx.json" .
+# 직접/전이 의존성 확인
+./mvnw dependency:tree -DoutputFile="$OUT/deptree.txt"
+grep -cE '^[+\\]- ' "$OUT/deptree.txt"   # 최상위(직접) 항목 수
+
+# SBOM (CycloneDX)
+./mvnw org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom
